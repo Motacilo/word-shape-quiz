@@ -10,6 +10,11 @@ describe("judgeAnswer", () => {
     expect(judgeAnswer("   ", "apple")).toBe("empty");
   });
 
+  it("アルファベット以外は不正解にしない", () => {
+    expect(judgeAnswer("123", "apple")).toBe("invalid");
+    expect(judgeAnswer("apple!", "apple")).toBe("invalid");
+  });
+
   it("綴りが違うと不正解", () => {
     expect(judgeAnswer("apply", "apple")).toBe("wrong");
   });

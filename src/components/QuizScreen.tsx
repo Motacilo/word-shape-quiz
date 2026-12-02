@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { playSound } from "../audio/sounds.ts";
 import type { QuizFont } from "../fonts/loadFonts.ts";
+import { quizMeaning } from "../data/quizWords.ts";
 import { QUIZ_BACKGROUND, QUIZ_THEME, difficultyLabel } from "../game/options.ts";
 import { alphabetFromCode, editGuess, judgeAnswer, keepHalfWidth, type RoundAnswer } from "../game/quiz.ts";
 import { renderWordShape } from "../render/renderShape.ts";
@@ -108,16 +110,29 @@ export function QuizScreen({
     };
   }, []);
 
+  const focusAnswer = () => {
+    const input = inputRef.current;
+    if (!input || input.disabled || zoomOpenRef.current) return;
+    input.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
     const input = inputRef.current;
     if (!input) return;
     input.setAttribute("inputmode", "latin");
     input.setAttribute("lang", "en");
     input.setAttribute("autocorrect", "off");
+    const focusWithoutScroll = (event: TouchEvent) => {
+      if (input.disabled || document.activeElement === input) return;
+      event.preventDefault();
+      input.focus({ preventScroll: true });
+    };
+    input.addEventListener("touchstart", focusWithoutScroll, { passive: false });
+    return () => input.removeEventListener("touchstart", focusWithoutScroll);
   }, []);
 
   useEffect(() => {
-    if (phase === "play" && !zoomOpen) inputRef.current?.focus();
+    if (phase === "play" && !zoomOpen) focusAnswer();
   }, [word, phase, zoomOpen]);
 
   useLayoutEffect(() => {
@@ -185,7 +200,7 @@ export function QuizScreen({
   submitRef.current = () => {
     if (!word || phaseRef.current !== "play") return;
     const result = judgeAnswer(guess, word);
-    if (result === "empty") {
+    if (result === "empty" || result === "invalid") {
       setNotice("単語を入力してください");
       return;
     }
@@ -210,7 +225,10 @@ export function QuizScreen({
       if (event.key !== "Enter" || event.repeat || event.isComposing || composingRef.current) return;
       event.preventDefault();
       if (phaseRef.current === "play") submitRef.current();
-      else advanceRef.current();
+      else {
+        flushSync(() => advanceRef.current());
+        focusAnswer();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -218,7 +236,7 @@ export function QuizScreen({
 
   return (
     <main className="quiz" data-phase={phase}>
-      <div className="quiz-top">
+      <div className="quiz-top quiz-bar">
         <p className="quiz-progress">
           {index + 1} / {questions.length}
           <span>
@@ -263,8 +281,15 @@ export function QuizScreen({
         </div>
       </div>
 
-      <p className={phase === "play" && notice ? "quiz-notice" : "visually-hidden"} role="status">
-        {phase === "correct" ? "正解" : phase === "wrong" ? "不正解" : notice}
+      <p className="quiz-notice" role="status">
+        <span className="visually-hidden">
+          {phase === "correct" ? `正解。${quizMeaning(word ?? "")}` : phase === "wrong" ? `不正解。${quizMeaning(word ?? "")}` : notice}
+        </span>
+        {phase === "play" ? (
+          notice
+        ) : (
+          <span aria-hidden="true">{quizMeaning(word ?? "")}</span>
+        )}
       </p>
 
       <form
@@ -275,11 +300,12 @@ export function QuizScreen({
         }}
       >
         <label className="field">
-          英単語
           <input
             ref={inputRef}
             className="quiz-input"
             value={guess}
+            placeholder="回答を入力"
+            aria-label="回答"
             disabled={phase !== "play"}
             readOnly={directAlphabet}
             aria-readonly={directAlphabet ? false : undefined}
@@ -289,9 +315,6 @@ export function QuizScreen({
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint={phase === "play" ? "go" : "next"}
-            onFocus={() => {
-              window.requestAnimationFrame(() => window.scrollTo(0, 0));
-            }}
             onKeyDown={(event) => {
               if (!directAlphabet || event.ctrlKey || event.metaKey || event.altKey) return;
               const input = event.currentTarget;
@@ -359,13 +382,19 @@ export function QuizScreen({
           答える
         </button>
         {phase !== "play" ? (
-          <button className="primary answer-next" type="button" onClick={() => advanceRef.current()}>
+          <button className="primary answer-next" type="button" onClick={() => {
+            flushSync(() => advanceRef.current());
+            focusAnswer();
+          }}>
             {last ? "結果を見る" : "次の問題"}
           </button>
         ) : null}
       </form>
       {phase !== "play" ? (
-        <button className="primary answer-next answer-next-corner" type="button" onClick={() => advanceRef.current()}>
+        <button className="primary answer-next answer-next-corner" type="button" onClick={() => {
+          flushSync(() => advanceRef.current());
+          focusAnswer();
+        }}>
           {last ? "結果を見る" : "次の問題"}
         </button>
       ) : null}

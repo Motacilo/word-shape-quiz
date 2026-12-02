@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { preloadSounds, setSoundVolume } from "../audio/sounds.ts";
 import { HomeScreen } from "../components/HomeScreen.tsx";
 import { LicensesScreen } from "../components/LicensesScreen.tsx";
@@ -92,9 +93,14 @@ export function App() {
   };
 
   const start = () => {
-    setQuestions(buildRound(questionLimit(count, QUIZ_WORDS.length), QUIZ_WORDS));
-    setResults([]);
-    go("quiz");
+    flushSync(() => {
+      setQuestions(buildRound(questionLimit(count, QUIZ_WORDS.length), QUIZ_WORDS));
+      setResults([]);
+      nextRef.current = "quiz";
+      setScreen("quiz");
+      setFade("in");
+    });
+    document.querySelector<HTMLInputElement>(".quiz-input")?.focus({ preventScroll: true });
   };
 
   let content: ReactNode;

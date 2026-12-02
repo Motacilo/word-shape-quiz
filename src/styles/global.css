@@ -556,7 +556,14 @@ dialog::backdrop {
 }
 
 .quiz-notice {
-  margin: 0.4rem 0 0;
+  height: 1.7rem;
+  margin: 0.15rem 0 0;
+  overflow: hidden;
+  line-height: 1.7rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--theme);
+  text-align: center;
 }
 
 .quiz-form {
@@ -586,6 +593,10 @@ dialog::backdrop {
 .quiz-input[readonly] {
   cursor: text;
   background: #fff;
+}
+
+.quiz-input::placeholder {
+  color: rgb(22 56 74 / 28%);
 }
 
 .quiz button.primary,
@@ -1052,15 +1063,31 @@ input[type="range"] {
   line-height: 1.35;
 }
 
+.quiz-bar {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.quiz-bar > button {
+  flex: none;
+}
+
 .quiz-progress {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
   font-size: 1.15rem;
   font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .quiz-progress span {
-  display: block;
+  display: inline;
   font-size: 0.85rem;
   font-weight: 400;
   color: #3d3d3d;

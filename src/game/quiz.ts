@@ -41,9 +41,10 @@ export function normalizeAnswer(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-export function judgeAnswer(guess: string, answer: string): "empty" | "correct" | "wrong" {
+export function judgeAnswer(guess: string, answer: string): "empty" | "invalid" | "correct" | "wrong" {
   const normalized = normalizeAnswer(guess);
   if (!normalized) return "empty";
+  if (!/^[a-z]+$/.test(normalized)) return "invalid";
   return normalized === answer.toLowerCase() ? "correct" : "wrong";
 }
 
